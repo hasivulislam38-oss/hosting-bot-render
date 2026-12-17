@@ -18059,6 +18059,62 @@ def cmd_cancel(m: types.Message) -> None:
     bot.reply_to(m, f"{G['ok']} {sc('Cancelled')}")
 
 
+@bot.message_handler(commands=["usage", "credit"])
+def cmd_usage(m: types.Message) -> None:
+    """Owner-only: Render free-hours quota + bot wallet/credit snapshot."""
+    if not _is_private(m): return
+    if m.from_user.id != OWNER_ID:
+        bot.reply_to(m, f"{G['no']} Owner only."); return
+    rkey = os.environ.get("RENDER_API_KEY", "").strip()
+    lines = [f"<b>{sc('Usage / Credit Report')}</b>", G["div_eq"]]
+    used = 0.0
+    svc_count = 0
+    if rkey:
+        try:
+            req = _urllib_req.Request(
+                "https://api.render.com/v1/services?limit=100",
+                headers={"Authorization": f"Bearer {rkey}", "Accept": "application/json"})
+            with _urllib_req.urlopen(req, timeout=20) as r:
+                data = json.load(r)
+            now = datetime.now(timezone.utc)
+            month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            for item in data:
+                svc = item.get("service", {})
+                if svc.get("type") != "web_service": continue
+                details = svc.get("serviceDetails", {})
+                if details.get("plan") != "free": continue
+                svc_count += 1
+                created = datetime.fromisoformat(svc["createdAt"].replace("Z", "+00:00"))
+                start = max(month_start, created)
+                hours = max(0.0, (now - start).total_seconds() / 3600)
+                used += hours
+            quota = 750.0
+            left = max(0.0, quota - used)
+            pct_used = min(100.0, used / quota * 100)
+            filled = int(pct_used / 5)
+            bar = "█" * filled + "░" * (20 - filled)
+            lines.append(f"{bullet('Render plan', 'Free (750 instance-hours/month)')}")
+            lines.append(f"{bullet('Free services', svc_count)}")
+            lines.append(f"{bullet('Used (est.)', f'{used:.1f} h / {pct_used:.1f}%')}")
+            lines.append(f"{bullet('Remaining', f'{left:.1f} h / {100-pct_used:.1f}%')}")
+            lines.append(f"<code>{bar}</code>")
+            lines.append(f"{sc('Estimate based on service uptime since billing month start')}.")
+        except Exception as e:
+            lines.append(f"{G['warn']} Render API: {esc(str(e)[:120])}")
+    else:
+        lines.append(f"{G['warn']} RENDER_API_KEY env var set nahi hai.")
+    # bot wallet snapshot
+    try:
+        u = db_load()["users"].get(str(OWNER_ID), {})
+        lines.append(G["div"])
+        lines.append(f"{bullet('Bot wallet', f'{u.get("wallet", 0)} $')}")
+        lines.append(f"{bullet('Bot slots used', len(u.get('bots', [])))}")
+    except Exception:
+        pass
+    lines.append(FOOTER)
+    bot.reply_to(m, "\n".join(lines), parse_mode="HTML")
+
+
 @bot.message_handler(commands=["admin"])
 def cmd_admin(m: types.Message) -> None:
     if not _is_private(m): return
