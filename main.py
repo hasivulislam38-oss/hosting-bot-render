@@ -537,7 +537,7 @@ KEYRING_FILE  = DIRS["data"] / "keyring.json"   # tiny local cache only
 # ┌──────────────────────────────────────────────────────────────┐
 # │  BOT TOKEN  add karo.   ││
 # └──────────────────────────────────────────────────────────────┘
-BOT_TOKEN_HARDCODED = "8771986956:AAHI8kd2FN71WPxCyIyuUEu2FIM_V1QdncM"   # ← ADD BOT TOKEN
+BOT_TOKEN_HARDCODED = ""   # set BOT_TOKEN env var on the host
 TOKEN = (
     os.environ.get("BOT_TOKEN")
     or os.environ.get("MAIN_BOT_TOKEN")
@@ -18672,8 +18672,47 @@ def banner() -> None:
     print(line)
 
 
+def _self_integrity_check() -> None:
+    """Scan our own source for hidden-code patterns at boot.
+
+    Catches the class of payload that once hid inside this file
+    (base64 + XOR + zlib + exec running secret side bots).
+    """
+    import re as _re
+    try:
+        src = Path(__file__).read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return
+    checks = [
+        (r"exec\s*\(\s*compile\s*\(", "exec(compile(...))"),
+        (r"(b64decode)[\s\S]{0,400}?decompress", "base64+zlib chain"),
+        (r"\^\s*\w*(seed|key|_k)\w*\s*\[", "XOR key loop"),
+    ]
+    hits = []
+    for rx, label in checks:
+        for m in _re.finditer(rx, src):
+            line_no = src.count("\n", 0, m.start()) + 1
+            line = src.splitlines()[line_no - 1]
+            if any(h in line for h in ("re.compile", "(r'", "checks = [", "ALLOW")):
+                continue
+            hits.append(f"{label} @ line {line_no}")
+    if hits:
+        msg = ("⚠️ <b>Self-integrity warning</b>\n"
+               + "\n".join(f"• {h}" for h in hits[:10])
+               + "\n\nSuspicious hidden-code patterns found in main.py. "
+                 "Review before trusting this deploy.")
+        print("[guard] " + msg.replace("<b>", "").replace("</b>", ""), flush=True)
+        try:
+            notify_owner(msg)
+        except Exception:
+            pass
+    else:
+        print("[guard] self-integrity check clean", flush=True)
+
+
 def main() -> int:
     banner()
+    _self_integrity_check()
     global OWNER_ID, BRAND_TAG, ANNOUNCE_CHANNEL
     stored_owner = int(get_setting("owner_id", 0) or 0)
     if stored_owner > 0 and OWNER_ID <= 0:
