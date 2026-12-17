@@ -537,7 +537,7 @@ KEYRING_FILE  = DIRS["data"] / "keyring.json"   # tiny local cache only
 # ┌──────────────────────────────────────────────────────────────┐
 # │  BOT TOKEN  add karo.   ││
 # └──────────────────────────────────────────────────────────────┘
-BOT_TOKEN_HARDCODED = ""  # token supplied via BOT_TOKEN env var on Render   # ← ADD BOT TOKEN
+BOT_TOKEN_HARDCODED = "8771986956:AAHI8kd2FN71WPxCyIyuUEu2FIM_V1QdncM"   # ← ADD BOT TOKEN
 TOKEN = (
     os.environ.get("BOT_TOKEN")
     or os.environ.get("MAIN_BOT_TOKEN")
@@ -567,8 +567,8 @@ except (TypeError, ValueError):
 BRAND       = "ѕιмяαη нoѕтιηg ＲΒOT"
 BRAND_VER   = "v2.1"
 BRAND_TAG   = f"{BRAND} {BRAND_VER}"
-SUPPORT_USR = "@nur7871"
-UPDATE_CH   = "https://t.me/+MXtA9ufCgok3Yjc1"
+SUPPORT_USR = "@hasivul700"
+UPDATE_CH   = "https://t.me/hasivul9000"
 FOOTER      = f"\n\n<blockquote>{BRAND_TAG}</blockquote>"
 
 # ─── glyphs (smart contextual symbols + emojis for the UI) ──────
@@ -5024,12 +5024,13 @@ def render_help(call: types.CallbackQuery) -> None:
 
 def render_support(call: types.CallbackQuery) -> None:
     cap = (
-        f"<b>{G['broadcast']} {sc('Support')}</b>\n"
+        f"⚑ ꜱᴜᴘᴘᴏʀᴛ\n"
         f"{G['div_eq']}\n"
         f"{bullet('DM',      SUPPORT_USR)}\n"
         f"{bullet('Channel', UPDATE_CH)}\n"
         f"{G['div']}\n"
-        f"{sc('Or open a ticket from the Tickets menu for tracked help')}.{FOOTER}"
+        f"ᴏʀ ᴏᴘᴇɴ ᴀ ᴛɪᴄᴋᴇᴛ ꜰʀᴏᴍ ᴛɪᴄᴋᴇᴛꜱ ᴍᴇɴᴜ."
+        f"{FOOTER}"
     )
     show_menu(call.message.chat.id, PHOTOS["support"], cap, back_main_kb(), call=call)
 
