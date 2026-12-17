@@ -564,7 +564,7 @@ try:
 except (TypeError, ValueError):
     KEEPALIVE_PORT = 10000
 
-BRAND       = "Simran Hosting RBOT"
+BRAND       = "Hasivul Hosting RBOT"
 BRAND_VER   = "v2.1"
 BRAND_TAG   = f"{BRAND} {BRAND_VER}"
 SUPPORT_USR = "@hasivul700"
