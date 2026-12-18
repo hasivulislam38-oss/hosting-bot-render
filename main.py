@@ -14080,7 +14080,9 @@ def _monitor_system_stats():
     return stats
 
 
-def _progress_bar(current, total, width=12):
+def _progress_pair(current, total, width=12):
+    """Two-number bar used by bulk-send status (kept separate from the
+    percent bar above so the two definitions cannot shadow each other)."""
     if total <= 0:
         return "░" * width + " 0%"
     pct    = min(current / total, 1.0)
@@ -14485,7 +14487,7 @@ def render_adm_broadcast_status(call):
         sent  = st.get("sent", 0)
         fail  = st.get("failed", 0)
         lines.append(f"  {'✅' if done else '🔄'} <code>{jid}</code>")
-        lines.append(f"     {_progress_bar(sent+fail, total)}")
+        lines.append(f"     {_progress_pair(sent+fail, total)}")
         lines.append(f"     Sent:{sent} Failed:{fail} Total:{total}")
     lines.append(G["div"] + FOOTER)
     show_menu(call.message.chat.id, PHOTOS["admin"], "\n".join(lines), _adm_back("menu_admin"), call=call)
