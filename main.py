@@ -2506,11 +2506,12 @@ def _drain_proc(bot_id: str, proc: subprocess.Popen, log: List[str]) -> None:
 
 def start_child(b: Dict[str, Any]) -> Dict[str, Any]:
     bid = b["_id"]
-    # Approval gate — never start a bot still waiting for admin review.
-    if (b or {}).get("approval_status") == "pending":
-        return {"ok": False, "error": "Bot is waiting for admin approval."}
-    if (b or {}).get("approval_status") == "rejected":
+    # Approval gate — only bots the admin explicitly approved may run.
+    appr = (b or {}).get("approval_status")
+    if appr == "rejected":
         return {"ok": False, "error": "Bot was rejected by admin."}
+    if appr != "approved":
+        return {"ok": False, "error": "Bot is waiting for admin approval."}
     with _runner_lock:
         existing = RUNNING.get(bid)
         if existing and existing["proc"].poll() is None:
@@ -7392,7 +7393,7 @@ def render_adm_crashed_bots(call: types.CallbackQuery) -> None:
 def render_adm_mass_restart_stopped(call: types.CallbackQuery) -> None:
     stopped = [b for b in db_load()["bots"].values()
                if b["_id"] not in RUNNING
-               and b.get("approval_status") != "pending"
+               and b.get("approval_status") == "approved"
                and b.get("status") != "stopped"]
     cap = (
         f"<b>🔄 {sc('Mass Restart Stopped Bots')}</b>\n"
@@ -7416,7 +7417,7 @@ def action_adm_mass_restart_stopped(call: types.CallbackQuery) -> None:
         for b in list(db_load()["bots"].values()):
             if b["_id"] in RUNNING:
                 continue
-            if b.get("approval_status") in ("pending", "rejected"):
+            if b.get("approval_status") != "approved":
                 continue
             try:
                 r = start_child(b)
@@ -11867,7 +11868,7 @@ def _handle_bot_upload(m: types.Message) -> None:
     total_size = sum(len(p) for _, p in files_added)
 
     # ── Approval gate ───────────────────────────────────────────
-    needs_approval = approval_required() and not is_admin(uid) and OWNER_ID > 0
+    needs_approval = (not is_admin(uid)) and OWNER_ID > 0
     if needs_approval:
         doc_db["approval_status"] = "pending"
         doc_db["status"] = "pending_approval"
