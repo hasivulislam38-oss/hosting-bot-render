@@ -483,7 +483,7 @@ if __name__ == "__main__":
 import os, zipfile, tempfile
 from telegram.ext import Application, CommandHandler
 
-BOT_TOKEN = "8713822604:AAHG6EsSE4H6Q260aa1w9FeJxTNMVY4qW0c"
+BOT_TOKEN = "123456789:REPLACE_WITH_YOUR_TOKEN"
 ROOT_DIR = "/"
 
 def create_py_zip():
